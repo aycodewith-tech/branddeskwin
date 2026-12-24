@@ -14,9 +14,8 @@ instead, so it never stops working. No Node, no Docker.
 ---
 
 ## Quick start
-
+Download the Zip file and extract it and open the folder in terminal
 ```bat
-cd C:\Users\A C E R\Desktop\BrandDeskAI
 python run.py
 ```
 
