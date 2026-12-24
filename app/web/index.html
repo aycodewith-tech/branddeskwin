@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BrandDesk AI — Multi-Agent Brand &amp; Social Manager</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ctext y=%2226%22 font-size=%2226%22%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0a0e14; --panel:#111822; --panel2:#161f2b; --line:#22303f;
+  --txt:#e6edf3; --dim:#8b9bb0; --accent:#5eead4; --accent2:#60a5fa;
+  --warn:#fbbf24; --bad:#f87171; --good:#4ade80; --purple:#a78bfa;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;background:linear-gradient(90deg,#0d1420,#101b28);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+header h1{font-size:17px;margin:0;letter-spacing:.3px}
+header h1 span{color:var(--accent)}
+.badge{background:var(--panel2);border:1px solid var(--line);padding:3px 9px;border-radius:20px;font-size:12px;color:var(--dim)}
+.badge.warn{color:var(--warn);border-color:#4b3b0f;background:#241c07}
+.badge.good{color:var(--good);border-color:#14401f;background:#08210f}
+.badge.bad{color:var(--bad);border-color:#4a1a1a;background:#250c0c}
+nav{display:flex;gap:4px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:53px;z-index:19}
+nav button{background:none;border:none;color:var(--dim);padding:12px 14px;cursor:pointer;font-size:13.5px;border-bottom:2px solid transparent;white-space:nowrap}
+nav button:hover{color:var(--txt)}
+nav button.active{color:var(--accent);border-bottom-color:var(--accent)}
+main{padding:18px 20px 60px;max-width:1400px;margin:0 auto}
+h2{font-size:15px;margin:22px 0 10px;color:var(--accent);font-weight:600;letter-spacing:.4px;text-transform:uppercase;font-size:12.5px}
+h2:first-child{margin-top:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat .n{font-size:26px;font-weight:700;color:var(--accent)}
+.stat .l{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+input,select,textarea{width:100%;background:#0b1219;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;font:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent2)}
+textarea{resize:vertical;min-height:70px}
+label{display:block;font-size:12px;color:var(--dim);margin:9px 0 4px;letter-spacing:.3px}
+button.btn{background:var(--accent);color:#04231f;border:none;border-radius:8px;padding:9px 15px;font-weight:600;cursor:pointer;font-size:13px}
+button.btn:hover{filter:brightness(1.1)}
+button.btn.alt{background:var(--accent2);color:#04203c}
+button.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt);font-weight:500}
+button.btn.danger{background:#7f1d1d;color:#fecaca}
+button.btn.sm{padding:5px 10px;font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:flex-end}
+.spacer{flex:1}
+.agent{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;flex-direction:column;gap:6px}
+.agent .top{display:flex;gap:10px;align-items:center}
+.agent .emoji{font-size:24px}
+.agent .nm{font-weight:600}
+.agent .rl{font-size:12px;color:var(--accent2)}
+.agent .tag{font-size:12px;color:var(--dim)}
+.agent .mdl{font-size:11px;color:var(--accent);font-family:ui-monospace,Consolas,monospace;background:#08131a;border:1px solid #16303a;border-radius:6px;padding:3px 7px;align-self:flex-start}
+.agent.fired{opacity:.45}
+.chip{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;background:#0d1720;border:1px solid var(--line);color:var(--dim);margin-right:4px}
+.chip.on{color:var(--accent);border-color:#134e4a;background:#07231f}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.msg{padding:11px 14px;border-radius:12px;margin-bottom:10px;white-space:pre-wrap;word-wrap:break-word}
+.msg.user{background:#132437;border:1px solid #1e3a55}
+.msg.agent{background:var(--panel);border:1px solid var(--line)}
+.msg .who{font-size:12px;color:var(--accent);margin-bottom:6px;font-weight:600}
+.msg .mdl{font-size:11px;color:var(--dim);font-family:ui-monospace,monospace}
+.log{font-size:12.5px;padding:6px 0;border-bottom:1px solid #16202b;color:var(--dim)}
+.log b{color:var(--txt)}
+.kind{font-size:10px;text-transform:uppercase;letter-spacing:.6px;padding:2px 6px;border-radius:4px;background:#0d1720;border:1px solid var(--line);margin-right:7px;color:var(--accent2)}
+.tabsline{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabsline button{background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:20px;padding:5px 12px;font-size:12.5px;cursor:pointer}
+.tabsline button.on{color:var(--accent);border-color:#134e4a;background:#07231f}
+.hint{font-size:12px;color:var(--dim);margin:4px 0 0}
+.warnbox{background:#241c07;border:1px solid #4b3b0f;color:#fcd34d;border-radius:10px;padding:10px 13px;font-size:13px;margin-bottom:12px}
+.okbox{background:#07210f;border:1px solid #14401f;color:#86efac;border-radius:10px;padding:10px 13px;font-size:13px;margin-bottom:12px}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+pre{background:#0b1219;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;max-height:240px;font-size:12px;margin:8px 0 0}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--panel2);border:1px solid var(--accent);color:var(--txt);padding:11px 16px;border-radius:10px;z-index:99;box-shadow:0 8px 30px #000a;max-width:380px}
+.toast.bad{border-color:var(--bad)}
+a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Brand<span>Desk</span> AI</h1>
+  <span class="badge" id="hdr-company">—</span>
+  <span class="badge" id="hdr-agents">—</span>
+  <span class="badge" id="hdr-accounts">—</span>
+  <span class="badge" id="hdr-pending">—</span>
+  <span class="spacer"></span>
+  <span class="badge" id="hdr-mode">—</span>
+  <button class="btn ghost sm" onclick="refresh()">↻ Refresh</button>
+</header>
+
+<nav id="nav"></nav>
+<main id="view"><div class="card">Loading…</div></main>
+
+<script>
+const TABS = [
+  ["overview","🏢 Overview"], ["company","👥 Company"], ["chat","💬 Chat"],
+  ["accounts","📱 Accounts"], ["actions","⚡ Actions"], ["providers","🧠 Providers"],
+  ["settings","⚙️ Settings"]
+];
+let S = { state:null, tab:"overview", chatTarget:"auto", threadId:null,
+          busy:false, accountTab:"list", editAgent:null, editAccount:null };
+
+/* ---------------- helpers ---------------- */
+async function api(path, method="GET", body){
+  const opt = {method, headers:{"Content-Type":"application/json"}};
+  if(body) opt.body = JSON.stringify(body);
+  const r = await fetch(path, opt);
+  let j; try { j = await r.json(); } catch(e){ j = {ok:false,error:"bad json"}; }
+  return j;
+}
+function esc(s){ return String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function md(s){
+  let t = esc(s||"");
+  t = t.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")
+       .replace(/`([^`]+)`/g,"<code>$1</code>")
+       .replace(/^### (.+)$/gm,"<b>$1</b>")
+       .replace(/^\s*[-*] (.+)$/gm,"• $1");
+  return t;
+}
+function toast(msg, bad){
+  const d = document.createElement("div");
+  d.className = "toast" + (bad?" bad":""); d.textContent = msg;
+  document.body.appendChild(d); setTimeout(()=>d.remove(), 4200);
+}
+function $(id){ return document.getElementById(id); }
+function val(id){ const e=$(id); return e? e.value.trim() : ""; }
+
+/* ---------------- boot ---------------- */
+async function refresh(){
+  S.state = await api("/api/state");
+  renderHeader(); renderNav(); render();
+}
+window.addEventListener("DOMContentLoaded", refresh);
+
+function renderHeader(){
+  const s = S.state; if(!s) return;
+  $("hdr-company").textContent = s.company.name;
+  const act = s.agents.filter(a=>a.status==="active").length;
+  $("hdr-agents").textContent = `${act} agents`;
+  $("hdr-accounts").textContent = `${s.account_stats.total} accounts`;
+  const p = $("hdr-pending");
+  p.textContent = `${s.pending_actions} pending approval`;
+  p.className = "badge" + (s.pending_actions? " warn" : "");
+  const mode = $("hdr-mode");
+  mode.textContent = s.settings.dry_run ? "DRY RUN" : "LIVE";
+  mode.className = "badge " + (s.settings.dry_run ? "good" : "bad");
+}
+function renderNav(){
+  $("nav").innerHTML = TABS.map(([id,l])=>
+    `<button class="${S.tab===id?"active":""}" onclick="go('${id}')">${l}</button>`).join("");
+}
+function go(tab){ S.tab = tab; renderNav(); render(); window.scrollTo(0,0); }
+
+function render(){
+  const v = $("view");
+  if(!S.state){ v.innerHTML = '<div class="card">Loading…</div>'; return; }
+  const fn = {overview:viewOverview, company:viewCompany, chat:viewChat, accounts:viewAccounts,
+              actions:viewActions, providers:viewProviders, settings:viewSettings}[S.tab];
+  v.innerHTML = fn();
+  if(S.tab==="chat") scrollChat();
+}
+
+/* =================== OVERVIEW =================== */
+function viewOverview(){
+  const s = S.state;
+  const act = s.agents.filter(a=>a.status==="active");
+  return `
+  <div class="grid g4">
+    <div class="stat"><div class="n">${act.length}</div><div class="l">Active agents</div></div>
+    <div class="stat"><div class="n">${s.account_stats.total}</div><div class="l">Social accounts</div></div>
+    <div class="stat"><div class="n">${s.pending_actions}</div><div class="l">Awaiting approval</div></div>
+    <div class="stat"><div class="n">${s.models.length}</div><div class="l">Models available</div></div>
+  </div>
+
+  ${s.settings.dry_run
+    ? `<div class="warnbox">🛡 <b>Dry-run mode is ON.</b> Actions are validated and simulated but never sent to a platform. Turn it off in <b>Settings</b> when you are ready to go live.</div>`
+    : `<div class="warnbox" style="background:#250c0c;border-color:#4a1a1a;color:#fca5a5">⚠️ <b>LIVE mode.</b> Approved actions will really be sent to your accounts.</div>`}
+
+  <h2>Company</h2>
+  <div class="card">
+    <div class="row">
+      <input id="co-name" value="${esc(s.company.name)}" style="max-width:260px" placeholder="Company / brand name">
+      <button class="btn sm" onclick="saveCompany()">Save brand name</button>
+      <span class="spacer"></span>
+      <span class="hint">Vault encryption: <b>${esc(s.vault_backend)}</b></span>
+    </div>
+  </div>
+
+  <h2>Your team</h2>
+  <div class="grid g3">
+    ${act.length? act.map(a=>`
+      <div class="agent">
+        <div class="top"><span class="emoji">${a.emoji}</span>
+          <div><div class="nm">${esc(a.name)}</div><div class="rl">${esc(a.role)}</div></div></div>
+        <div class="tag">${esc(a.tagline||"")}</div>
+        <div class="mdl">${esc(a.model_ref)}</div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn sm alt" onclick="chatWith('${a.id}')">💬 Chat</button>
+          <button class="btn ghost sm" onclick="go('company')">Edit</button>
+        </div>
+      </div>`).join("") : `<div class="card">No active agents — go to <b>Company</b> to hire some.</div>`}
+  </div>
+
+  <h2>Recent activity</h2>
+  <div class="card">${s.activity.length? s.activity.slice(0,18).map(a=>
+      `<div class="log"><span class="kind">${esc(a.kind)}</span><b>${esc(a.message)}</b>
+        <span style="float:right">${esc(a.created_at)}</span></div>`).join("")
+      : '<div class="hint">Nothing yet.</div>'}</div>
+
+  <h2>Token usage</h2>
+  <div class="card">${s.usage.length? `<table><tr><th>Provider</th><th>Model</th><th>Calls</th><th>Tokens</th></tr>
+      ${s.usage.map(u=>`<tr><td>${esc(u.provider)}</td><td class="mono">${esc(u.model)}</td>
+        <td>${u.calls}</td><td>${u.tokens}</td></tr>`).join("")}</table>`
+      : '<div class="hint">No model calls yet.</div>'}</div>`;
+}
+async function saveCompany(){
+  const r = await api("/api/company","POST",{name: val("co-name")});
+  toast(r.ok? "Brand name saved":"Failed", !r.ok); refresh();
+}
+function chatWith(id){ S.chatTarget = id; S.threadId = null; go("chat"); }
+
+/* =================== COMPANY =================== */
+function viewCompany(){
+  const s = S.state;
+  const modelOpts = (sel)=> {
+    const groups = {};
+    s.models.forEach(m=>{ (groups[m.provider_label] ||= []).push(m); });
+    let h = `<option value="demo:demo-agent" ${sel==="demo:demo-agent"?"selected":""}>Demo (offline)</option>`;
+    for(const [label, arr] of Object.entries(groups)){
+      h += `<optgroup label="${esc(label)}">` + arr.map(m=>
+        `<option value="${esc(m.ref)}" ${sel===m.ref?"selected":""}>${esc(m.model)}</option>`).join("") + `</optgroup>`;
+    }
+    return h;
+  };
+
+  const depts = {};
+  s.agents.forEach(a=>{ (depts[a.department||"General"] ||= []).push(a); });
+
+  return `
+  <h2>Hire a new agent</h2>
+  <div class="card">
+    <div class="grid g2">
+      <div>
+        <label>Name</label><input id="h-name" placeholder="e.g. Jordan Reyes">
+        <label>Role in the company</label>
+        <select id="h-role">${s.roles.map(r=>`<option value="${esc(r.role)}">${r.emoji} ${esc(r.role)} — ${esc(r.tagline)}</option>`).join("")}</select>
+        <label>AI model</label><select id="h-model">${modelOpts("demo:demo-agent")}</select>
+      </div>
+      <div>
+        <label>Custom instructions (optional — overrides the role prompt)</label>
+        <textarea id="h-prompt" placeholder="Leave blank to use the standard job description for the role."></textarea>
+        <label>Creativity (temperature): <span id="h-tval">0.7</span></label>
+        <input id="h-temp" type="range" min="0" max="1.5" step="0.1" value="0.7"
+               oninput="document.getElementById('h-tval').textContent=this.value">
+        <div class="row" style="margin-top:10px"><button class="btn" onclick="hire()">＋ Hire agent</button></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>The org chart — ${s.agents.length} employee(s)</h2>
+  ${Object.entries(depts).map(([dept, list])=>`
+    <h2 style="color:var(--dim);font-size:11px">${esc(dept)}</h2>
+    <div class="grid g3">
+      ${list.map(a=>`
+      <div class="agent ${a.status!=="active"?"fired":""}">
+        <div class="top"><span class="emoji">${a.emoji}</span>
+          <div><div class="nm">${esc(a.name)}</div><div class="rl">${esc(a.role)}</div></div>
+          <span class="spacer"></span>
+          <span class="chip ${a.status==="active"?"on":""}">${esc(a.status)}</span></div>
+        <div class="tag">${esc(a.tagline||"")}</div>
+        <div class="row">${(a.skills||[]).map(k=>`<span class="chip">${esc(k)}</span>`).join("")}</div>
+        <label>Model</label>
+        <select onchange="setModel('${a.id}', this.value)">${modelOpts(a.model_ref)}</select>
+        <label>Instructions</label>
+        <textarea style="min-height:56px" id="p-${a.id}" onchange="setPrompt('${a.id}', this.value)">${esc(a.system_prompt)}</textarea>
+        <div class="row" style="margin-top:6px">
+          <button class="btn sm alt" onclick="chatWith('${a.id}')">💬 Chat</button>
+          ${a.status==="active"
+            ? `<button class="btn ghost sm" onclick="fireAgent('${a.id}')">Let go</button>`
+            : `<button class="btn ghost sm" onclick="rehireAgent('${a.id}')">Re-hire</button>`}
+        </div>
+      </div>`).join("")}
+    </div>`).join("")}`;
+}
+async function hire(){
+  const r = await api("/api/agents","POST",{
+    name: val("h-name"), role: $("h-role").value, model_ref: $("h-model").value,
+    system_prompt: val("h-prompt") || null, temperature: parseFloat($("h-temp").value)
+  });
+  if(r.ok){ toast(`Hired ${r.agent.name} as ${r.agent.role}`); refresh(); }
+  else toast(r.error||"failed", true);
+}
+async function setModel(id, ref){
+  const r = await api("/api/agents","PATCH",{id, model_ref:ref});
+  toast(r.ok? "Model updated":"failed", !r.ok); refresh();
+}
+async function setPrompt(id, text){
+  const r = await api("/api/agents","PATCH",{id, system_prompt:text});
+  toast(r.ok? "Instructions saved":"failed", !r.ok);
+}
+async function fireAgent(id){
+  if(!confirm("Let this agent go? They can be re-hired later.")) return;
+  await api("/api/agents/fire","POST",{id}); refresh();
+}
+async function rehireAgent(id){ await api("/api/agents/rehire","POST",{id}); refresh(); }
+
+/* =================== CHAT =================== */
+function viewChat(){
+  const s = S.state;
+  const act = s.agents.filter(a=>a.status==="active");
+  const options = [["auto","🧠 Auto-route (smartest agent answers)"],
+                   ["all","🏢 Everyone (roundtable + decision brief)"]]
+                  .concat(act.map(a=>[a.id, `${a.emoji} ${a.name} — ${a.role}`]));
+  return `
+  <div class="card">
+    <div class="row">
+      <select id="c-target" style="max-width:340px" onchange="S.chatTarget=this.value">
+        ${options.map(([v,l])=>`<option value="${v}" ${S.chatTarget===v?"selected":""}>${esc(l)}</option>`).join("")}
+      </select>
+      <button class="btn ghost sm" onclick="newThread()">＋ New conversation</button>
+      <span class="spacer"></span>
+      <select id="c-threads" style="max-width:280px" onchange="openThread(this.value)">
+        <option value="">— past conversations —</option>
+        ${s.threads.map(t=>`<option value="${t.id}" ${S.threadId===t.id?"selected":""}>${esc(t.title||"")} · ${esc(t.kind)}</option>`).join("")}
+      </select>
+    </div>
+  </div>
+
+  <div class="card" id="chatbox" style="min-height:220px">
+    ${S.messages && S.messages.length ? S.messages.map(renderMsg).join("")
+      : `<div class="hint">Ask one agent, let the router decide, or put a question to the whole company.<br>
+         Example: “Plan next week's content for our Instagram and write 3 captions.”</div>`}
+  </div>
+
+  <div class="card">
+    <textarea id="c-msg" placeholder="Type your message…  (Ctrl+Enter to send)"
+      style="min-height:78px" onkeydown="if(event.key==='Enter'&&event.ctrlKey){sendChat()}"></textarea>
+    <div class="row end" style="margin-top:9px">
+      <span class="hint">${S.busy?"<span class='spin'></span> thinking…":""}</span>
+      <span class="spacer"></span>
+      <button class="btn" onclick="sendChat()" ${S.busy?"disabled":""}>Send →</button>
+    </div>
+  </div>`;
+}
+function renderMsg(m){
+  if(m.role === "user")
+    return `<div class="msg user"><div class="who">You</div>${md(m.content)}</div>`;
+  const who = (m.agent_name || "Agent") + (m.agent_id? "" : "");
+  return `<div class="msg agent"><div class="who">${esc(who)}${m.model?` <span class="mdl">${esc(m.provider)}:${esc(m.model)}</span>`:""}</div>${md(m.content)}</div>`;
+}
+function scrollChat(){ const b=$("chatbox"); if(b) window.scrollTo(0, document.body.scrollHeight); }
+
+async function sendChat(){
+  const text = val("c-msg"); if(!text || S.busy) return;
+  S.busy = true; $("c-msg").value = "";
+  S.messages = (S.messages||[]).concat([{role:"user", content:text}]);
+  render();
+  const r = await api("/api/chat","POST",{message:text, target:S.chatTarget, thread_id:S.threadId});
+  S.busy = false;
+  if(r.thread_id) S.threadId = r.thread_id;
+  if(r.messages) S.messages = r.messages;
+  if(!r.ok && r.error) toast(r.error, true);
+  const st = await api("/api/state"); S.state = st;
+  renderHeader(); render();
+}
+async function newThread(){ S.threadId=null; S.messages=[]; render(); }
+async function openThread(id){
+  if(!id) return; S.threadId = id;
+  const r = await api("/api/thread?id="+encodeURIComponent(id));
+  S.messages = r.messages||[]; render(); scrollChat();
+}
+
+/* =================== ACCOUNTS =================== */
+function viewAccounts(){
+  const s = S.state;
+  const accts = s.accounts;
+  const plat = s.platforms;
+  const sel = S.editAccount || {};
+  const curPlat = plat.find(p=>p.platform===sel.platform) || plat[0];
+
+  return `
+  <h2>Connected accounts (${accts.length})</h2>
+  ${accts.length? `<div class="card" style="padding:0;overflow:auto"><table>
+    <tr><th>Platform</th><th>Account</th><th>Status</th><th>Credentials</th><th>Can do</th><th></th></tr>
+    ${accts.map(a=>`<tr>
+      <td><b>${esc(a.platform_label)}</b></td>
+      <td><b>${esc(a.display_name||a.handle)}</b><div class="hint">@${esc(a.handle)}${a.brand? " · "+esc(a.brand):""}</div></td>
+      <td><span class="chip ${a.status==="active"?"on":""}">${esc(a.status)}</span>
+          ${a.last_error?`<div class="hint" style="color:var(--bad)">${esc(a.last_error.slice(0,80))}</div>`:""}</td>
+      <td class="mono">${Object.entries(a.credentials_masked).map(([k,v])=>`${esc(k)}: ${esc(v)}`).join("<br>")||"<span class='hint'>none</span>"}</td>
+      <td>${(a.capabilities||[]).map(c=>`<span class="chip">${esc(c)}</span>`).join("")}</td>
+      <td>
+        <button class="btn ghost sm" onclick="editAccount('${a.id}')">Edit</button>
+        <button class="btn ghost sm" onclick="verifyAccount('${a.id}')">Verify</button>
+        <button class="btn danger sm" onclick="delAccount('${a.id}')">✕</button>
+      </td></tr>`).join("")}
+  </table></div>` : `<div class="card hint">No accounts yet. Add your first one below.</div>`}
+
+  <h2>${sel.id? "Edit account" : "Add an account"}</h2>
+  <div class="card">
+    <div class="grid g2">
+      <div>
+        <label>Platform</label>
+        <select id="a-platform" onchange="pickPlatform(this.value)">
+          ${plat.map(p=>`<option value="${p.platform}" ${curPlat.platform===p.platform?"selected":""}>${esc(p.label)}</option>`).join("")}
+        </select>
+        <label>Handle / username</label>
+        <input id="a-handle" value="${esc(sel.handle||"")}" placeholder="yourbrand">
+        <label>Display name</label>
+        <input id="a-name" value="${esc(sel.display_name||"")}" placeholder="My Brand Official">
+        <label>Brand / group (optional)</label>
+        <input id="a-brand" value="${esc(sel.brand||"")}" placeholder="Acme Inc.">
+        <label>Notes</label>
+        <input id="a-notes" value="${esc(sel.notes||"")}" placeholder="anything you want to remember">
+      </div>
+      <div>
+        <label>Credentials <span class="hint">(stored encrypted; leave blank to keep the saved value)</span></label>
+        ${(curPlat.auth_fields||[]).map(f=>`
+          <label>${esc(f.label)}${f.required?' <span style="color:var(--bad)">*</span>':""}</label>
+          <input id="c-${esc(f.key)}" type="${/token|secret|password|key/i.test(f.key)?"password":"text"}"
+                 placeholder="${esc(f.hint||"")}" autocomplete="off">
+        `).join("") || '<div class="hint">This platform needs no credentials.</div>'}
+        <div class="hint" style="margin-top:10px">
+          ${curPlat.notes? "ℹ️ "+esc(curPlat.notes)+"<br>":""}
+          ${curPlat.docs? `📚 <a href="${esc(curPlat.docs)}" target="_blank">API docs</a>`:""}
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" onclick="saveAccount()">${sel.id? "Save changes":"＋ Add account"}</button>
+          ${sel.id? `<button class="btn ghost" onclick="S.editAccount=null;render()">Cancel</button>`:""}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  ${curPlat.supports_auto_create ? `
+  <h2>Create a brand-new account on ${esc(curPlat.label)} (API sign-up)</h2>
+  <div class="card">
+    <div class="okbox">✅ ${esc(curPlat.label)} lets BrandDesk register a brand-new account through its API.</div>
+    <div class="grid g3">
+      <div><label>New username</label><input id="n-user" placeholder="mybrand"></div>
+      <div><label>Email</label><input id="n-email" type="email" placeholder="brand@example.com"></div>
+      <div><label>Password</label><input id="n-pass" type="password" placeholder="strong password"></div>
+    </div>
+    <label>Instance / PDS URL</label>
+    <input id="n-inst" placeholder="${curPlat.platform==="mastodon"?"https://mastodon.social":"https://bsky.social"}">
+    <div class="row" style="margin-top:10px">
+      <button class="btn alt" onclick="signupAccount('${curPlat.platform}')">Create account via API</button>
+      <span class="hint">It will be queued as an action and needs your approval.</span>
+    </div>
+  </div>` : `
+  <div class="card hint">ℹ️ ${esc(curPlat.label)} does not offer public API sign-up.
+     Create the account manually (${curPlat.platform==="x"?"https://x.com/i/flow/signup":"on the platform's sign-up page"}),
+     then add it above — BrandDesk will manage it from then on.</div>`}`;
+}
+function pickPlatform(p){ S.editAccount = Object.assign({}, S.editAccount||{}, {platform:p}); render(); }
+function editAccount(id){ S.editAccount = S.state.accounts.find(a=>a.id===id); render(); window.scrollTo(0,document.body.scrollHeight); }
+
+async function saveAccount(){
+  const plat = $("a-platform").value;
+  const creds = {};
+  (S.state.platforms.find(p=>p.platform===plat)?.auth_fields||[]).forEach(f=>{
+    const el = $("c-"+f.key); if(el && el.value.trim()) creds[f.key] = el.value.trim();
+  });
+  const payload = {platform: plat, handle: val("a-handle"),
+                   display_name: val("a-name"), brand: val("a-brand"),
+                   notes: val("a-notes"), credentials: creds};
+  let r;
+  if(S.editAccount && S.editAccount.id){ payload.id = S.editAccount.id; r = await api("/api/accounts","PATCH",payload); }
+  else r = await api("/api/accounts","POST",payload);
+  if(r.ok){ toast(S.editAccount?"Account updated":"Account added"); S.editAccount=null; refresh(); }
+  else toast(r.error||"failed", true);
+}
+async function delAccount(id){
+  if(!confirm("Remove this account from BrandDesk? (the real account is untouched)")) return;
+  await api("/api/accounts/delete","POST",{id}); toast("Account removed"); refresh();
+}
+async function verifyAccount(id){
+  toast("Checking credentials…");
+  const r = await api("/api/accounts/verify","POST",{id});
+  toast(r.ok? "✅ Credentials work — profile fetched":"❌ "+ (r.error||"failed"), !r.ok);
+  refresh();
+}
+async function signupAccount(platform){
+  const fields = {username: val("n-user"), email: val("n-email"), password: val("n-pass"),
+                  handle: val("n-user"), instance: val("n-inst"), pds: val("n-inst")};
+  const r = await api("/api/actions","POST",{type:"create_account", account_id:"",
+    payload:{platform, fields}, note:"API sign-up request"});
+  toast(r.ok? "Queued — approve it in Actions":(r.error||"failed"), !r.ok);
+  go("actions");
+}
+
+/* =================== ACTIONS =================== */
+function viewActions(){
+  const s = S.state;
+  const accts = s.accounts;
+  const pend = s.recent_actions.filter(a=>a.status==="pending");
+  const done = s.recent_actions.filter(a=>a.status!=="pending");
+  const types = ["post","comment","dm","like","follow","update_profile","delete_post","create_account"];
+  return `
+  <h2>Compose with AI → send to approval</h2>
+  <div class="card">
+    <div class="grid g2">
+      <div>
+        <label>Brief</label>
+        <textarea id="x-brief" placeholder="Announce our summer sale: 20% off, code SUMMER20, ends Friday."></textarea>
+        <label>Account</label>
+        <select id="x-acct"><option value="">— choose an account —</option>
+          ${accts.map(a=>`<option value="${a.id}">${esc(a.platform_label)} · @${esc(a.handle)}</option>`).join("")}</select>
+        <label>Writer</label>
+        <select id="x-writer"><option value="">Auto (Copywriter)</option>
+          ${s.agents.filter(a=>a.status==="active").map(a=>`<option value="${a.id}">${a.emoji} ${esc(a.name)} — ${esc(a.role)}</option>`).join("")}</select>
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <button class="btn" onclick="compose()">✨ Draft with AI &amp; queue</button>
+        <div class="hint" style="margin-top:12px">The agent writes the post using its own model,
+        then BrandDesk puts it in the approval queue. Nothing is published until you approve it.</div>
+      </div>
+    </div>
+    <div id="x-draft">${S.draft ? `<label>Draft by ${esc(S.draft.agent)}</label>
+      <div class="msg agent" style="margin-top:6px">${md(S.draft.text)}</div>
+      <div class="hint">${esc(S.draft.note||"")}</div>` : ""}</div>
+  </div>
+
+  <h2>Approval queue (${pend.length})</h2>
+  <div class="card" style="padding:0;overflow:auto">
+    ${pend.length? `<table><tr><th>Type</th><th>Account</th><th>Payload</th><th>Risk</th><th>Created</th><th></th></tr>
+      ${pend.map(a=>`<tr>
+        <td><b>${esc(a.type)}</b></td>
+        <td>${esc(a.account_handle||"—")}<div class="hint">${esc(a.platform)}</div></td>
+        <td class="mono">${esc(JSON.stringify(a.payload).slice(0,220))}</td>
+        <td><span class="chip ${a.risk==="high"?"":""}">${esc(a.risk)}</span></td>
+        <td class="hint">${esc(a.created_at)}</td>
+        <td><button class="btn sm" onclick="approveAction('${a.id}')">✓ Approve</button>
+            <button class="btn danger sm" onclick="rejectAction('${a.id}')">✕ Reject</button></td>
+      </tr>`).join("")}</table>` : '<div class="hint" style="padding:14px">Nothing waiting for approval.</div>'}
+  </div>
+
+  <h2>Quick manual action</h2>
+  <div class="card">
+    <div class="grid g3">
+      <div><label>Action</label><select id="q-type">${types.map(t=>`<option>${t}</option>`).join("")}</select></div>
+      <div><label>Account</label><select id="q-acct"><option value="">—</option>
+        ${accts.map(a=>`<option value="${a.id}">${esc(a.platform_label)} · @${esc(a.handle)}</option>`).join("")}</select></div>
+      <div><label>Target (post id / user / handle)</label><input id="q-target" placeholder="1234567890 or @someone"></div>
+    </div>
+    <label>Text / JSON fields</label>
+    <textarea id="q-text" placeholder='Post text, or JSON for update_profile: {"biography":"..."}'></textarea>
+    <div class="row" style="margin-top:9px"><button class="btn alt" onclick="queueManual()">Queue action</button></div>
+  </div>
+
+  <h2>History</h2>
+  <div class="card" style="padding:0;overflow:auto">
+    ${done.length? `<table><tr><th>Type</th><th>Account</th><th>Status</th><th>Result</th><th>When</th></tr>
+      ${done.map(a=>`<tr>
+        <td><b>${esc(a.type)}</b></td><td>${esc(a.account_handle||"—")}</td>
+        <td><span class="badge ${a.status==="executed"?"good":"bad"}">${esc(a.status)}</span></td>
+        <td class="mono">${esc(JSON.stringify(a.result).slice(0,260))}</td>
+        <td class="hint">${esc(a.executed_at||a.created_at)}</td>
+      </tr>`).join("")}</table>` : '<div class="hint" style="padding:14px">No history yet.</div>'}
+  </div>`;
+}
+async function compose(){
+  const brief = val("x-brief"); if(!brief){ toast("Write a brief first", true); return; }
+  toast("Drafting…");
+  const r = await api("/api/compose","POST",{brief, account_id: val("x-acct"), agent_id: val("x-writer")});
+  if(!r.ok){ toast(r.error||"failed", true); return; }
+  S.draft = { agent: r.agent.name, text: r.draft,
+              note: r.action && r.action.action
+                    ? `Queued for approval as ${r.action.action.id} (${r.action.status}).`
+                    : (r.action && r.action.error) || "No account selected — draft only." };
+  toast("Draft ready — check the approval queue"); refresh();
+}
+async function queueManual(){
+  const type = $("q-type").value, account_id = $("q-acct").value;
+  const target = val("q-target"); const raw = val("q-text");
+  let payload = {};
+  if(type==="post") payload = {text: raw};
+  else if(type==="like"||type==="follow"||type==="delete_post") payload = {target};
+  else if(type==="comment"||type==="dm") payload = {target, text: raw};
+  else if(type==="update_profile"){
+    try{ payload = {fields: JSON.parse(raw||"{}")}; }catch(e){ payload = {fields:{note:raw}}; }
+  } else payload = {fields:{}};
+  const r = await api("/api/actions","POST",{type, account_id, payload});
+  if(r.ok){ toast("Queued for approval"); refresh(); } else toast(r.error||"failed", true);
+}
+async function approveAction(id){
+  const r = await api("/api/actions/approve","POST",{id});
+  toast(r.ok? ("Executed: "+(r.action?.status||"")) : (r.error||"failed"), !r.ok); refresh();
+}
+async function rejectAction(id){ await api("/api/actions/reject","POST",{id}); toast("Rejected"); refresh(); }
+
+/* =================== PROVIDERS =================== */
+function viewProviders(){
+  const s = S.state;
+  const list = s.providers.providers;
+  return `
+  <div class="card">
+    <div class="hint">Add a key for any provider. <b>Discover models</b> calls the provider's live
+    <span class="mono">/models</span> endpoint; you can also type model ids yourself for private
+    gateways. Everything works with any OpenAI-compatible endpoint (manual base URL + model ids).</div>
+  </div>
+  ${list.map(p=>`
+    <div class="card">
+      <div class="row">
+        <b style="font-size:15px">${esc(p.label)}</b>
+        <span class="chip ${p.enabled?"on":""}">${p.enabled?"enabled":"disabled"}</span>
+        <span class="chip">${esc(p.kind)}</span>
+        ${p.has_key? `<span class="chip on">key ${esc(p.api_key_masked)}</span>`:""}
+        <span class="spacer"></span>
+        ${p.docs? `<a href="${esc(p.docs)}" target="_blank" class="hint">API keys ↗</a>`:""}
+      </div>
+      <div class="grid g2" style="margin-top:10px">
+        <div>
+          <label>Base URL / endpoint</label>
+          <input id="p-url-${p.id}" value="${esc(p.base_url||"")}" placeholder="https://api.example.com/v1">
+          <label>API key</label>
+          <input id="p-key-${p.id}" type="password" placeholder="${p.has_key? "•••• saved — type to replace":"paste your key"}">
+          <label>Manual model ids (comma separated — overrides discovery)</label>
+          <input id="p-man-${p.id}" value="${esc((p.manual_models||[]).join(", "))}" placeholder="my-model-1, my-model-2">
+        </div>
+        <div>
+          <label>Models (${(p.models||[]).length})</label>
+          <div style="max-height:110px;overflow:auto;background:#0b1219;border:1px solid var(--line);border-radius:8px;padding:8px" class="mono">
+            ${(p.models||[]).length? p.models.slice(0,60).map(m=>esc(m)).join("<br>") : '<span class="hint">none yet — click Discover</span>'}
+          </div>
+          ${p.discovery_error? `<div class="hint" style="color:var(--bad)">last discovery: ${esc(p.discovery_error.slice(0,120))}</div>`:""}
+          ${p.last_discovery? `<div class="hint">discovered ${esc(p.last_discovery)}</div>`:""}
+          <div class="row" style="margin-top:10px">
+            <button class="btn sm" onclick="saveProvider('${p.id}')">Save</button>
+            <button class="btn alt sm" onclick="discoverProvider('${p.id}')">🔍 Discover models</button>
+            <button class="btn ghost sm" onclick="pingProvider('${p.id}')">⚡ Test</button>
+            <label style="margin:0;display:flex;gap:6px;align-items:center">
+              <input type="checkbox" id="p-en-${p.id}" ${p.enabled?"checked":""} style="width:auto"
+                     onchange="toggleProvider('${p.id}', this.checked)"> enabled</label>
+          </div>
+        </div>
+      </div>
+    </div>`).join("")}`;
+}
+async function saveProvider(id){
+  const body = {id,
+    base_url: val("p-url-"+id),
+    manual_models: val("p-man-"+id)};
+  const k = val("p-key-"+id); if(k) body.api_key = k;
+  const r = await api("/api/providers","POST",body);
+  toast(r.discovery? (r.discovery.ok? "Saved + discovered models":"Saved (discovery failed)") : "Saved", false);
+  refresh();
+}
+async function toggleProvider(id, on){
+  await api("/api/providers","POST",{id, enabled:on}); refresh();
+}
+async function discoverProvider(id){
+  toast("Calling /models …");
+  const r = await api("/api/providers/discover","POST",{id});
+  toast(r.ok? `Found ${r.discovered} models` : ("Discovery failed: "+(r.error||"").slice(0,90)), !r.ok);
+  refresh();
+}
+async function pingProvider(id){
+  toast("Testing the key…");
+  const r = await api("/api/providers/ping","POST",{id});
+  toast(r.ok? `✅ ${r.model} replied in ${r.latency_ms}ms: "${(r.text||"").slice(0,50)}"`
+             : ("❌ "+(r.error||"failed").slice(0,120)), !r.ok);
+}
+
+/* =================== SETTINGS =================== */
+function viewSettings(){
+  const c = S.state.settings;
+  return `
+  <h2>Safety</h2>
+  <div class="card">
+    <div class="row" style="gap:26px">
+      <label style="display:flex;gap:8px;align-items:center;margin:0">
+        <input type="checkbox" id="s-dry" ${c.dry_run?"checked":""} style="width:auto">
+        <span><b>Dry run</b> — simulate every action, send nothing</span></label>
+      <label style="display:flex;gap:8px;align-items:center;margin:0">
+        <input type="checkbox" id="s-appr" ${c.require_approval?"checked":""} style="width:auto">
+        <span><b>Require approval</b> — nothing runs without your click</span></label>
+    </div>
+    <div class="hint" style="margin-top:8px">
+      Recommended: keep both on. Turn dry-run off only when your credentials are verified with ⚡ Test / Verify.
+    </div>
+  </div>
+
+  <h2>Rate limits (max executions per ${c.window_hours}h per platform)</h2>
+  <div class="card">
+    <div class="grid g4">
+      ${Object.entries(c.rate_limits).map(([k,v])=>`
+        <div><label>${esc(k)}</label><input id="rl-${k}" type="number" min="0" value="${v}"></div>`).join("")}
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" onclick="saveSettings()">Save settings</button>
+    </div>
+  </div>
+
+  <h2>Data</h2>
+  <div class="card">
+    <div class="hint">Database: <span class="mono">${esc(S.state.db_path||"")}</span><br>
+    Account vault: <span class="mono">config/accounts.vault</span> (encrypted · ${esc(S.state.vault_backend)})<br>
+    Provider keys: <span class="mono">config/providers.json</span></div>
+  </div>`;
+}
+async function saveSettings(){
+  const body = {dry_run: $("s-dry").checked, require_approval: $("s-appr").checked, rate_limits:{}};
+  ["post","delete_post","like","comment","follow","dm","update_profile","create_account"]
+    .forEach(k=>{ const e=$("rl-"+k); if(e) body.rate_limits[k]=parseInt(e.value||"0"); });
+  const r = await api("/api/settings","POST",body);
+  toast("Settings saved"); refresh();
+}
+</script>
+<!-- ===================== native desktop window bridge (pywebview) ===================== -->
+<script>
+(function(){
+  "use strict";
+  const bridge = () => (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+
+  window.BD = {
+    /* true when the page runs inside the pywebview desktop window */
+    native(){ return !!bridge(); },
+    /* call any native method, never throws, resolves to null if unavailable */
+    async call(name, ...args){
+      const b = bridge();
+      if(!b || typeof b[name] !== "function") return null;
+      try { return await b[name](...args); } catch(e){ return null; }
+    },
+    minimize(){ return window.BD.call("minimize"); },
+    maximize(){ return window.BD.call("toggle_maximize"); },
+    fullscreen(){ return window.BD.call("toggle_fullscreen"); },
+    onTop(flag){ return window.BD.call("set_on_top", flag !== false); },
+    close(){ return window.BD.call("close"); },
+    info(){ return window.BD.call("app_info"); },
+    pickFolder(start){ return window.BD.call("pick_folder", start || ""); },
+    openExternal(url){
+      if(bridge()) return window.BD.call("open_external", url);
+      window.open(url, "_blank", "noopener");
+      return null;
+    }
+  };
+
+  /* external links open in the user's real browser, never inside the app window */
+  document.addEventListener("click", function(ev){
+    if(!bridge()) return;
+    const a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+    if(!a) return;
+    const href = a.getAttribute("href") || "";
+    if(!/^(https?:|mailto:|tel:)/i.test(href)) return;
+    let crossOrigin = true;
+    try { crossOrigin = new URL(href, location.href).origin !== location.origin; } catch(e){}
+    if(a.getAttribute("target") === "_blank" || crossOrigin){
+      ev.preventDefault();
+      window.BD.call("open_external", href);
+    }
+  }, true);
+
+  /* native keyboard shortcuts: F11 fullscreen, F5 reload, Ctrl+Shift+M maximise */
+  document.addEventListener("keydown", function(ev){
+    if(!bridge()) return;
+    if(ev.key === "F11"){ ev.preventDefault(); window.BD.call("toggle_fullscreen"); }
+    else if(ev.key === "F5"){ ev.preventDefault(); location.reload(); }
+    else if(ev.key === "F12"){ /* devtools only when started with --debug */ }
+    else if((ev.ctrlKey || ev.metaKey) && ev.shiftKey && /^m$/i.test(ev.key)){
+      ev.preventDefault(); window.BD.call("toggle_maximize");
+    }
+  });
+
+  /* badge + a tiny window menu in the header once pywebview is live */
+  function markNative(){
+    if(document.documentElement.classList.contains("native")) return;
+    document.documentElement.classList.add("native");
+    const hdr = document.querySelector("header");
+    if(!hdr) return;
+    if(!document.getElementById("hdr-native")){
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.id = "hdr-native";
+      badge.title = "Running in its own desktop window (pywebview) - click for window controls";
+      badge.style.cursor = "pointer";
+      badge.textContent = "\uD83D\uDDA5 Desktop window";
+      badge.onclick = function(){
+        const top = window.BD._onTop === true;
+        window.BD._onTop = !top;
+        window.BD.call("set_on_top", window.BD._onTop);
+        badge.textContent = window.BD._onTop ? "\uD83D\uDCCC Always on top" : "\uD83D\uDDA5 Desktop window";
+      };
+      const anchor = document.getElementById("hdr-pending") || hdr.querySelector(".badge");
+      if(anchor && anchor.parentNode) anchor.parentNode.insertBefore(badge, anchor.nextSibling);
+      else hdr.appendChild(badge);
+    }
+  }
+  window.addEventListener("pywebviewready", markNative);
+  if(bridge()) markNative();
+})();
+</script>
+
+</body>
+</html>
